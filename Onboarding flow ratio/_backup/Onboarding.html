@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Ratio · Onboarding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #EFECE4; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1C1C1A; }
+  * { box-sizing: border-box; }
+  /* Hide horizontal scrollbars on inner picker areas if any */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 999px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="ios-frame.jsx?v=11"></script>
+<script type="text/babel" src="android-frame.jsx?v=11"></script>
+<script type="text/babel" src="design-canvas.jsx?v=11"></script>
+<script type="text/babel" src="tweaks-panel.jsx?v=11"></script>
+<script type="text/babel" src="candle.jsx?v=11"></script>
+<script type="text/babel" src="onboarding-flow.jsx?v=11"></script>
+<script type="text/babel" src="paywall-flow.jsx?v=11"></script>
+<script type="text/babel" src="screen3-variants.jsx?v=11"></script>
+
+<script type="text/babel">
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "pickerLayout": "list",
+  "buttonStyle": "pill",
+  "showAndroid": true,
+  "showBolder": true,
+  "step": 0,
+  "paywallStep": 0
+}/*EDITMODE-END*/;
+
+function App() {
+  const [tweaks, setTweak] = useTweaks(TWEAK_DEFAULTS);
+
+  // A "step jumper" lives outside the artboards; we mirror it via key-reset
+  // so each artboard remounts when step changes.
+  const stepKey = `s-${tweaks.step}`;
+  const paywallStepKey = `pw-${tweaks.paywallStep}`;
+
+  return (
+    <>
+      <DesignCanvas>
+        <DCSection
+          id="primary"
+          title="Ratio · Onboarding"
+          subtitle="6-screen flow · candle is the through-line · earn time, then spend it"
+        >
+          <DCArtboard id="ios-editorial" label="iOS · Editorial (faithful)" width={460} height={930}>
+            <FrameWrap kind="ios" key={stepKey + '-ios-ed'}>
+              <OnboardingFlow
+                variant="editorial"
+                pickerLayout={tweaks.pickerLayout}
+                buttonStyle={tweaks.buttonStyle}
+                initialStep={tweaks.step}
+              />
+            </FrameWrap>
+          </DCArtboard>
+
+          {tweaks.showAndroid && (
+            <DCArtboard id="android-editorial" label="Android · Editorial" width={470} height={950}>
+              <FrameWrap kind="android" key={stepKey + '-and-ed'}>
+                <OnboardingFlow
+                  variant="editorial"
+                  pickerLayout={tweaks.pickerLayout}
+                  buttonStyle={tweaks.buttonStyle}
+                  initialStep={tweaks.step}
+                />
+              </FrameWrap>
+            </DCArtboard>
+          )}
+
+          {tweaks.showBolder && (
+            <DCArtboard id="ios-candlelight" label="iOS · Candlelight (bolder)" width={460} height={930}>
+              <FrameWrap kind="ios" key={stepKey + '-ios-cl'}>
+                <OnboardingFlow
+                  variant="candlelight"
+                  pickerLayout={tweaks.pickerLayout}
+                  buttonStyle={tweaks.buttonStyle}
+                  initialStep={tweaks.step}
+                />
+              </FrameWrap>
+            </DCArtboard>
+          )}
+        </DCSection>
+
+        <DCSection
+          id="all-screens"
+          title="All 6 screens · iOS Editorial"
+          subtitle="Storyboard view — same flow, every step laid out at once"
+        >
+          {[0,1,2,3,4,5].map((i) => (
+            <DCArtboard key={i} id={`screen-${i}`}
+              label={[
+                '01 · Every minute is burning',
+                '02 · Nothing is given',
+                '03 · How much you scroll',
+                '04 · How much you want back',
+                '05 · Set your ratio',
+                '06 · Light it (permissions)',
+              ][i]}
+              width={420} height={870}
+            >
+              <FrameWrap kind="ios">
+                <OnboardingFlow
+                  variant="editorial"
+                  pickerLayout={tweaks.pickerLayout}
+                  buttonStyle={tweaks.buttonStyle}
+                  initialStep={i}
+                />
+              </FrameWrap>
+            </DCArtboard>
+          ))}
+        </DCSection>
+
+        <DCSection
+          id="week-recap-paywall"
+          title="Week Recap & Paywall"
+          subtitle="After the 7-day trial · weekly thereafter · honest summary, then the fork"
+        >
+          <DCArtboard id="paywall-ios-editorial" label="iOS · Editorial (faithful)" width={460} height={930}>
+            <FrameWrap kind="ios" key={paywallStepKey + '-pw-ios-ed'}>
+              <WeekRecapPaywall
+                variant="editorial"
+                initialStep={tweaks.paywallStep}
+              />
+            </FrameWrap>
+          </DCArtboard>
+
+          {tweaks.showAndroid && (
+            <DCArtboard id="paywall-android-editorial" label="Android · Editorial" width={470} height={950}>
+              <FrameWrap kind="android" key={paywallStepKey + '-pw-and-ed'}>
+                <WeekRecapPaywall
+                  variant="editorial"
+                  initialStep={tweaks.paywallStep}
+                />
+              </FrameWrap>
+            </DCArtboard>
+          )}
+
+          {tweaks.showBolder && (
+            <DCArtboard id="paywall-ios-candlelight" label="iOS · Candlelight (bolder)" width={460} height={930}>
+              <FrameWrap kind="ios" key={paywallStepKey + '-pw-ios-cl'}>
+                <WeekRecapPaywall
+                  variant="candlelight"
+                  initialStep={tweaks.paywallStep}
+                />
+              </FrameWrap>
+            </DCArtboard>
+          )}
+        </DCSection>
+
+        <DCSection
+          id="paywall-all-screens"
+          title="Weekly summary · 4 screens + hidden regression"
+          subtitle="01 intro · 02 pixels · 03 projection + paywall (combined) · 04 celebrate · 05 (hidden) regression"
+        >
+          {[0,1,2,3,4].map((i) => (
+            <DCArtboard key={i} id={`paywall-screen-${i}`}
+              label={[
+                "01 · Let's start your weekly summary",
+                '02 · Your week in pixels',
+                '03 · Projection + Paywall (combined)',
+                '04 · Celebration · candle lit',
+                '05 · Regression (hidden)',
+              ][i]}
+              width={460} height={930}
+            >
+              <FrameWrap kind="ios">
+                <WeekRecapPaywall
+                  variant="editorial"
+                  initialStep={i}
+                />
+              </FrameWrap>
+            </DCArtboard>
+          ))}
+        </DCSection>
+
+        <DCSection
+          id="screen3-variant-lab"
+          title="Screen 03 · Future Assumption — variant lab"
+          subtitle="14 ways to sell the June-1 self · identity · tangibility · tension · urgency · investment · narrative"
+        >
+          <DCArtboard id="v00-control"
+            label="00 · Control (current ScreenProjection)"
+            width={460} height={930}
+          >
+            <FrameWrap kind="ios">
+              <WeekRecapPaywall variant="editorial" initialStep={2} />
+            </FrameWrap>
+          </DCArtboard>
+
+          {SCREEN3_VARIANTS.map((v) => (
+            <DCArtboard key={v.id} id={`s3-${v.id}-ed`}
+              label={`${v.name} · ${v.lever}`}
+              width={460} height={930}
+            >
+              <FrameWrap kind="ios">
+                <v.C variant="editorial" />
+              </FrameWrap>
+            </DCArtboard>
+          ))}
+        </DCSection>
+
+        {tweaks.showBolder && (
+          <DCSection
+            id="screen3-variant-lab-candlelight"
+            title="Screen 03 · Variant lab — Candlelight"
+            subtitle="Same 14 variants on the dark / amber direction"
+          >
+            {SCREEN3_VARIANTS.map((v) => (
+              <DCArtboard key={v.id} id={`s3-${v.id}-cl`}
+                label={`${v.name} · ${v.lever}`}
+                width={460} height={930}
+              >
+                <FrameWrap kind="ios">
+                  <v.C variant="candlelight" />
+                </FrameWrap>
+              </DCArtboard>
+            ))}
+          </DCSection>
+        )}
+      </DesignCanvas>
+
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Step jumper">
+          <TweakRadio
+            label="Show step"
+            value={String(tweaks.step)}
+            onChange={(v) => setTweak('step', Number(v))}
+            options={[
+              { value: '0', label: '01' },
+              { value: '1', label: '02' },
+              { value: '2', label: '03' },
+            ]}
+          />
+          <TweakRadio
+            label=" "
+            value={String(tweaks.step)}
+            onChange={(v) => setTweak('step', Number(v))}
+            options={[
+              { value: '3', label: '04' },
+              { value: '4', label: '05' },
+              { value: '5', label: '06' },
+            ]}
+          />
+        </TweakSection>
+
+        <TweakSection label="Weekly summary step jumper">
+          <TweakRadio
+            label="Show step"
+            value={String(tweaks.paywallStep)}
+            onChange={(v) => setTweak('paywallStep', Number(v))}
+            options={[
+              { value: '0', label: '01 · Intro' },
+              { value: '1', label: '02 · Pixels' },
+              { value: '2', label: '03 · Proj + Pay' },
+            ]}
+          />
+          <TweakRadio
+            label=" "
+            value={String(tweaks.paywallStep)}
+            onChange={(v) => setTweak('paywallStep', Number(v))}
+            options={[
+              { value: '3', label: '04 · Celebrate' },
+              { value: '4', label: '05 · Regression (hidden)' },
+            ]}
+          />
+        </TweakSection>
+
+        <TweakSection label="App picker layout">
+          <TweakRadio
+            label="Layout"
+            value={tweaks.pickerLayout}
+            onChange={(v) => setTweak('pickerLayout', v)}
+            options={[
+              { value: 'list',  label: 'List' },
+              { value: 'cards', label: 'Cards' },
+              { value: 'grid',  label: 'Grid' },
+            ]}
+          />
+        </TweakSection>
+
+        <TweakSection label="Bottom button style">
+          <TweakSelect
+            label="Style"
+            value={tweaks.buttonStyle}
+            onChange={(v) => setTweak('buttonStyle', v)}
+            options={[
+              { value: 'pill',     label: 'Pill — back circle + filled forward (default)' },
+              { value: 'split',    label: 'Split — ghost back + filled forward' },
+              { value: 'sticky',   label: 'Sticky bar — progress + button together' },
+              { value: 'floating', label: 'Floating pill — single CTA with shadow' },
+            ]}
+          />
+        </TweakSection>
+
+        <TweakSection label="Compare">
+          <TweakToggle
+            label="Show Android frame"
+            value={tweaks.showAndroid}
+            onChange={(v) => setTweak('showAndroid', v)}
+          />
+          <TweakToggle
+            label="Show bolder Candlelight direction"
+            value={tweaks.showBolder}
+            onChange={(v) => setTweak('showBolder', v)}
+          />
+        </TweakSection>
+      </TweaksPanel>
+    </>
+  );
+}
+
+function FrameWrap({ kind, children }) {
+  if (kind === 'android') {
+    return (
+      <AndroidDevice width={412} height={892}>
+        <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>{children}</div>
+      </AndroidDevice>
+    );
+  }
+  return (
+    <IOSDevice width={402} height={874}>
+      <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>{children}</div>
+    </IOSDevice>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App/>);
+</script>
+</body>
+</html>
