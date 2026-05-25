@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Ratio · Home · candle hero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #EFECE4; font-family: 'Inter', system-ui, sans-serif; color: #1C1C1A; }
+  * { box-sizing: border-box; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 999px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="ios-frame.jsx?v=11"></script>
+<script type="text/babel" src="design-canvas.jsx?v=11"></script>
+<script type="text/babel" src="tweaks-panel.jsx?v=11"></script>
+<script type="text/babel" src="candle.jsx?v=15"></script>
+<script type="text/babel" src="home-shell.jsx?v=4"></script>
+
+<script type="text/babel">
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "startingMin": 11,
+  "unclaimedMin": 5,
+  "buttonStyle": "disc",
+  "heroVariant": "pillar",
+  "showStatesReference": true,
+  "showSpan": true,
+  "showHeroVariants": true
+}/*EDITMODE-END*/;
+
+function FrameHome({ startingMin, unclaimedMin, buttonStyle, heroVariant }) {
+  return (
+    <IOSDevice width={402} height={874}>
+      <div style={{ height: '100%', display: 'flex', flexDirection: 'column', paddingTop: 54 }}>
+        <HomeScreen
+          startingCreditMs={startingMin * 60_000}
+          unclaimedMsOverride={unclaimedMin * 60_000}
+          buttonStyle={buttonStyle}
+          heroVariant={heroVariant}
+        />
+      </div>
+    </IOSDevice>
+  );
+}
+
+function App() {
+  const [tweaks, setTweak] = useTweaks(TWEAK_DEFAULTS);
+
+  // Pre-canned scenarios for the "states reference" section
+  const STATES = [
+    { id: 'out',      label: '01 · Out',      mins: 0,  unclaim: 0,  hint: 'Nothing earned · candle is cold' },
+    { id: 'catching', label: '02 · Catching', mins: 5,  unclaim: 0,  hint: '1–9 min · small flame' },
+    { id: 'steady',   label: '03 · Steady',   mins: 18, unclaim: 0,  hint: '10–24 min · keep it up' },
+    { id: 'roaring',  label: '04 · Roaring',  mins: 42, unclaim: 0,  hint: '25+ min · on fire' },
+  ];
+
+  return (
+    <>
+      <DesignCanvas>
+        <DCSection
+          id="home"
+          title="Home · candle hero redesign"
+          subtitle="The green box is gone. The candle is the metric. Press and hold the orange button — the flame grows in real time toward the new state."
+        >
+          <DCArtboard
+            id="home-canonical"
+            label={`Home · ${tweaks.startingMin}m banked + ${tweaks.unclaimedMin}m to claim`}
+            width={460} height={930}
+          >
+            <FrameHome
+              startingMin={tweaks.startingMin}
+              unclaimedMin={tweaks.unclaimedMin}
+              buttonStyle={tweaks.buttonStyle}
+              heroVariant={tweaks.heroVariant}
+            />
+          </DCArtboard>
+
+          <DCArtboard id="legend" label="The 4 states · cheat sheet" width={420} height={930}>
+            <StateLegend />
+          </DCArtboard>
+        </DCSection>
+
+        {/* Hero variants — compare side by side */}
+        <DCSection
+          id="hero-variants"
+          title="Hero variants · four directions"
+          subtitle="A is the original dark card. B is the cream altar (now with a bigger candle). C is the cathedral — a tall dark chamber where the candle dominates. D is the hearth — a warm fireplace arch behind the candle. Same canonical 11m + 5m scenario for all."
+        >
+          <DCArtboard id="hero-dark" label="A · Original (dark card)" width={460} height={930}>
+            <FrameHome
+              startingMin={tweaks.startingMin}
+              unclaimedMin={tweaks.unclaimedMin}
+              buttonStyle={tweaks.buttonStyle}
+              heroVariant="dark"
+            />
+          </DCArtboard>
+          <DCArtboard id="hero-altar" label="B · Altar (cream, big candle)" width={460} height={930}>
+            <FrameHome
+              startingMin={tweaks.startingMin}
+              unclaimedMin={tweaks.unclaimedMin}
+              buttonStyle={tweaks.buttonStyle}
+              heroVariant="altar"
+            />
+          </DCArtboard>
+          <DCArtboard id="hero-cathedral" label="C · Cathedral (tall dark chamber)" width={460} height={930}>
+            <FrameHome
+              startingMin={tweaks.startingMin}
+              unclaimedMin={tweaks.unclaimedMin}
+              buttonStyle={tweaks.buttonStyle}
+              heroVariant="cathedral"
+            />
+          </DCArtboard>
+          <DCArtboard id="hero-hearth" label="D · Hearth (fireplace arch)" width={460} height={930}>
+            <FrameHome
+              startingMin={tweaks.startingMin}
+              unclaimedMin={tweaks.unclaimedMin}
+              buttonStyle={tweaks.buttonStyle}
+              heroVariant="hearth"
+            />
+          </DCArtboard>
+          <DCArtboard id="hero-pillar" label="E · Pillar (cathedral · no chamber + disc CTA)" width={460} height={930}>
+            <FrameHome
+              startingMin={tweaks.startingMin}
+              unclaimedMin={tweaks.unclaimedMin}
+              buttonStyle="disc"
+              heroVariant="pillar"
+            />
+          </DCArtboard>
+        </DCSection>
+
+        {/* CTA variants — same hero, four different press-and-hold treatments */}
+        <DCSection
+          id="cta-variants"
+          title="CTA button variants · four directions"
+          subtitle="Same Altar hero on top so attention goes to the button. Pill is the current default — warm dark capsule. Disc is a circular hold button with a progress ring (like a record). Wax is a frosted-glass capsule where hot wax bleeds in as you hold, with a flame riding the leading edge. Stamp is a double-bordered wax-seal with serif numerals."
+        >
+          <DCArtboard id="cta-pill" label="1 · Pill (current — warm capsule)" width={460} height={930}>
+            <FrameHome
+              startingMin={tweaks.startingMin}
+              unclaimedMin={tweaks.unclaimedMin}
+              buttonStyle="pill"
+              heroVariant="altar"
+            />
+          </DCArtboard>
+          <DCArtboard id="cta-disc" label="2 · Disc (circular + progress ring)" width={460} height={930}>
+            <FrameHome
+              startingMin={tweaks.startingMin}
+              unclaimedMin={tweaks.unclaimedMin}
+              buttonStyle="disc"
+              heroVariant="altar"
+            />
+          </DCArtboard>
+          <DCArtboard id="cta-wax" label="3 · Wax (frosted glass, hot wax drips in)" width={460} height={930}>
+            <FrameHome
+              startingMin={tweaks.startingMin}
+              unclaimedMin={tweaks.unclaimedMin}
+              buttonStyle="wax"
+              heroVariant="altar"
+            />
+          </DCArtboard>
+          <DCArtboard id="cta-stamp" label="4 · Stamp (wax-seal, serif numeral)" width={460} height={930}>
+            <FrameHome
+              startingMin={tweaks.startingMin}
+              unclaimedMin={tweaks.unclaimedMin}
+              buttonStyle="stamp"
+              heroVariant="altar"
+            />
+          </DCArtboard>
+        </DCSection>
+
+        {tweaks.showStatesReference && (
+          <DCSection
+            id="states"
+            title="4 candle states · in context"
+            subtitle="What the home screen looks like at each state. Hold to claim wherever the button is live."
+          >
+            {STATES.map((s) => (
+              <DCArtboard key={s.id} id={`state-${s.id}`} label={`${s.label} · ${s.hint}`}
+                width={460} height={930}
+              >
+                <FrameHome
+                  startingMin={s.mins}
+                  unclaimedMin={s.id === 'out' ? 6 : 0}
+                  buttonStyle={tweaks.buttonStyle}
+                  heroVariant={tweaks.heroVariant}
+                />
+              </DCArtboard>
+            ))}
+          </DCSection>
+        )}
+
+        {tweaks.showSpan && (
+          <DCSection
+            id="span"
+            title="One big claim · all four states in one hold"
+            subtitle="Banked 0 min, claiming 30 min. Press and hold — the candle walks Out → Catching → Steady → Roaring as you go."
+          >
+            <DCArtboard id="span-large" label="Dramatic claim · 0 → 30 min" width={460} height={930}>
+              <FrameHome
+                startingMin={0}
+                unclaimedMin={30}
+                buttonStyle={tweaks.buttonStyle}
+                heroVariant={tweaks.heroVariant}
+              />
+            </DCArtboard>
+
+            <DCArtboard id="span-small" label="Small claim · 8 → 12 (catching → steady)" width={460} height={930}>
+              <FrameHome
+                startingMin={8}
+                unclaimedMin={4}
+                buttonStyle={tweaks.buttonStyle}
+                heroVariant={tweaks.heroVariant}
+              />
+            </DCArtboard>
+
+            <DCArtboard id="span-tiny" label="Tiny claim · 16 → 17 (just one minute)" width={460} height={930}>
+              <FrameHome
+                startingMin={16}
+                unclaimedMin={1}
+                buttonStyle={tweaks.buttonStyle}
+                heroVariant={tweaks.heroVariant}
+              />
+            </DCArtboard>
+          </DCSection>
+        )}
+      </DesignCanvas>
+
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Canonical home scenario">
+          <TweakSlider
+            label="Starting banked (min)"
+            value={tweaks.startingMin}
+            onChange={(v) => setTweak('startingMin', v)}
+            min={0} max={45} step={1}
+          />
+          <TweakSlider
+            label="Ready to claim (min)"
+            value={tweaks.unclaimedMin}
+            onChange={(v) => setTweak('unclaimedMin', v)}
+            min={0} max={30} step={1}
+          />
+        </TweakSection>
+
+        <TweakSection label="Hold button style">
+          <TweakRadio
+            label="Style"
+            value={tweaks.buttonStyle}
+            onChange={(v) => setTweak('buttonStyle', v)}
+            options={[
+              { value: 'pill',    label: 'Pill' },
+              { value: 'disc',    label: 'Disc' },
+              { value: 'wax',     label: 'Wax' },
+              { value: 'stamp',   label: 'Stamp' },
+              { value: 'minimal', label: 'Minimal' },
+              { value: 'ghost',   label: 'Ghost' },
+            ]}
+          />
+        </TweakSection>
+
+        <TweakSection label="Sections">
+          <TweakToggle
+            label="Show 4 states in context"
+            value={tweaks.showStatesReference}
+            onChange={(v) => setTweak('showStatesReference', v)}
+          />
+          <TweakToggle
+            label="Show 'one big claim' walk-through"
+            value={tweaks.showSpan}
+            onChange={(v) => setTweak('showSpan', v)}
+          />
+        </TweakSection>
+      </TweaksPanel>
+    </>
+  );
+}
+
+// Reference card — the four flame states laid out next to the canonical home.
+function StateLegend() {
+  const STATES = [
+    { id: 'out',      title: 'Out',      band: '0 min',        mins: 0,  hint: 'Open something productive to light it' },
+    { id: 'catching', title: 'Catching', band: '1 — 9 min',    mins: 5,  hint: 'A real flame. Just barely going.' },
+    { id: 'steady',   title: 'Steady',   band: '10 — 24 min',  mins: 18, hint: 'Burning steady — keep it fed.' },
+    { id: 'roaring',  title: 'Roaring',  band: '25+ min',      mins: 42, hint: 'On fire. Sparks visible.' },
+  ];
+  const T = HomeShellTokens;
+  return (
+    <div style={{
+      width: '100%', height: '100%', padding: 22, overflow: 'auto',
+      background: T.bgCream,
+    }}>
+      <div style={{
+        fontFamily: T.fSans, fontSize: 10, fontWeight: 500,
+        letterSpacing: 1.4, textTransform: 'uppercase', color: T.inkSoft,
+      }}>Reference</div>
+      <div style={{
+        fontFamily: T.fSerif, fontSize: 30, lineHeight: '34px', color: T.ink,
+        marginTop: 4, fontStyle: 'italic',
+      }}>The four flame states</div>
+      <div style={{
+        fontFamily: T.fSans, fontSize: 12, color: T.inkMid,
+        marginTop: 8, lineHeight: '18px',
+      }}>Banked minutes pick the state. Holding to claim pushes the candle from where it is now to where it will be — visible the whole time you’re holding.</div>
+
+      <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {STATES.map((s, i) => {
+          const fp = flameFor(s.mins);
+          return (
+            <div key={s.id} style={{
+              display: 'grid', gridTemplateColumns: '72px 1fr',
+              gap: 14, alignItems: 'center',
+              padding: '14px 14px', borderRadius: 14,
+              background: '#1A1814',
+            }}>
+              <div style={{
+                height: 110, display: 'flex',
+                alignItems: 'flex-end', justifyContent: 'center',
+              }}>
+                <Candle size={110} lit={fp > 0.02} flameProgress={fp} glow={fp > 0.6} />
+              </div>
+              <div>
+                <div style={{
+                  fontFamily: T.fSans, fontSize: 10, fontWeight: 500,
+                  letterSpacing: 1.2, textTransform: 'uppercase',
+                  color: 'rgba(255,211,122,0.85)',
+                }}>{`0${i + 1} · ${s.band}`}</div>
+                <div style={{
+                  fontFamily: T.fSerif, fontSize: 24, lineHeight: '26px',
+                  color: T.bgCream, marginTop: 2,
+                }}>{s.title}</div>
+                <div style={{
+                  fontFamily: T.fSans, fontSize: 12, color: T.creamOn80,
+                  marginTop: 4, lineHeight: '18px',
+                }}>{s.hint}</div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App/>);
+</script>
+</body>
+</html>

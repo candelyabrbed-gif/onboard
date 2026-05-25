@@ -214,12 +214,8 @@ function BottomBar({
 // Screen 1 — Candle in glow with crossfading caption
 // ─────────────────────────────────────────────────────────────────────
 
-function ScreenCandleGlow({ variant, captionIndex, onCycleCaption }) {
+function ScreenCandleGlow({ variant }) {
   const isDark = variant === 'candlelight';
-  const captions = [
-    'Every minute is already burning.',
-    'The question is what you\'re burning it for.',
-  ];
   const bg = isDark ? COLORS.night : COLORS.bgCream;
   const ink = isDark ? COLORS.cream : COLORS.ink;
   const mid = isDark ? COLORS.creamMid : COLORS.inkMid;
@@ -235,53 +231,44 @@ function ScreenCandleGlow({ variant, captionIndex, onCycleCaption }) {
       paddingInline: 24,
       overflow: 'hidden',
     }}>
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-        <img
-          src="assets/ratiologocandle_animated_full.svg"
-          alt=""
-          style={{ width: 525, height: 525, objectFit: 'contain', pointerEvents: 'none' }}
-        />
+      <div style={{
+        flex: 1,
+        width: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        position: 'relative',
+      }}>
+        <Candle size={525} lit glow sway/>
       </div>
 
-      {/* Caption — crossfades */}
+      {/* Combined caption — two lines, no cycling */}
       <div style={{
-        position: 'relative',
         width: '100%',
         textAlign: 'center',
-        minHeight: 80,
-        marginBottom: 20,
+        marginBottom: 32,
+        padding: '0 12px',
       }}>
-        {captions.map((c, i) => (
-          <div
-            key={i}
-            onClick={onCycleCaption}
-            style={{
-              position: 'absolute', inset: 0,
-              fontFamily: FONTS.serif,
-              fontSize: 26,
-              lineHeight: 1.2,
-              letterSpacing: -0.3,
-              color: ink,
-              opacity: i === captionIndex ? 1 : 0,
-              transform: i === captionIndex ? 'translateY(0)' : 'translateY(8px)',
-              transition: 'opacity 0.7s ease, transform 0.7s ease',
-              cursor: 'pointer',
-              padding: '0 12px',
-            }}
-          >
-            {c}
-          </div>
-        ))}
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-        {captions.map((_, i) => (
-          <div key={i} style={{
-            width: 6, height: 6, borderRadius: '50%',
-            background: i === captionIndex ? ink : (isDark ? 'rgba(242,235,217,0.25)' : COLORS.lineDim),
-            transition: 'background 0.3s',
-          }}/>
-        ))}
+        <div style={{
+          fontFamily: FONTS.serif,
+          fontSize: 26,
+          lineHeight: 1.25,
+          letterSpacing: -0.3,
+          color: ink,
+        }}>
+          Every minute is already burning.
+        </div>
+        <div style={{
+          marginTop: 6,
+          fontFamily: FONTS.serif,
+          fontSize: 26,
+          lineHeight: 1.25,
+          letterSpacing: -0.3,
+          color: mid,
+          fontStyle: 'italic',
+        }}>
+          The question is what you're burning it for.
+        </div>
       </div>
     </div>
   );
@@ -302,27 +289,225 @@ function ScreenManifesto({ variant }) {
       padding: '104px 28px 24px',
       display: 'flex', flexDirection: 'column',
     }}>
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         <div style={{
-          fontFamily: FONTS.serif, fontSize: 56, lineHeight: 1.0, letterSpacing: -1,
+          fontFamily: FONTS.serif, fontSize: 50, lineHeight: 1.0, letterSpacing: -1,
           color: ink, fontWeight: 500,
         }}>
           Nothing is given.
         </div>
         <div style={{
-          fontFamily: FONTS.serif, fontSize: 56, lineHeight: 1.0, letterSpacing: -1,
+          fontFamily: FONTS.serif, fontSize: 50, lineHeight: 1.0, letterSpacing: -1,
           color: mid, fontStyle: 'italic', marginTop: 6, fontWeight: 400,
         }}>
           Everything is earned.
         </div>
         <div style={{
-          marginTop: 28,
-          fontFamily: FONTS.sans, fontSize: 15, lineHeight: 1.55, color: mid,
-          maxWidth: 290,
+          marginTop: 22,
+          fontFamily: FONTS.sans, fontSize: 14, lineHeight: 1.55, color: mid,
+          maxWidth: 300,
         }}>
           A balance for your attention. Spend a minute reading. Earn a
           minute scrolling. Time is the only currency that matters.
         </div>
+
+        <EarnSpendAnimation variant={variant} style={{ marginTop: 28 }}/>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// EarnSpendAnimation — phone screen fills with green "water" representing
+// earned time. Loops on a 6s cycle: empty → full → brief hold → reset.
+// The water has an animated wavy surface and rising bubbles for life.
+// ─────────────────────────────────────────────────────────────────────
+function EarnSpendAnimation({ variant, style = {} }) {
+  const isDark = variant === 'candlelight';
+  const ink   = isDark ? COLORS.cream    : COLORS.ink;
+  const mid   = isDark ? COLORS.creamMid : COLORS.inkMid;
+  const water     = isDark ? '#4DA060'   : COLORS.accentGreen;
+  const waterDeep = isDark ? '#2F6F45'   : '#2D5C3A';
+  const phoneInner  = isDark ? '#0F0B07' : '#F4F1E8';
+  const screenBg    = isDark ? 'rgba(242,235,217,0.05)' : 'rgba(28,28,26,0.04)';
+  const stroke      = isDark ? 'rgba(242,235,217,0.85)' : COLORS.ink;
+
+  const id = React.useId().replace(/[:]/g, '');
+  const K = (n) => `${n}-${id}`;
+
+  // Phone geometry
+  const PW = 148;
+  const PH = 296;
+  const PR = 26;
+  const bezelTop = 22;
+  const bezelBot = 22;
+  const bezelSide = 9;
+  const screenX = bezelSide;
+  const screenY = bezelTop;
+  const screenW = PW - 2 * bezelSide;
+  const screenH = PH - bezelTop - bezelBot;
+  const waveAmp = 3.5;
+  const waveLen = screenW * 0.55;
+
+  // Wavy water surface: 10 half-wavelengths, spanning -W to 4W so the
+  // horizontal scroll always covers the visible window seamlessly.
+  const wavePath = (() => {
+    const W = waveLen;
+    const a = waveAmp;
+    let d = `M ${-W} 0 `;
+    for (let i = 0; i < 10; i++) {
+      const cx = -W + (i + 0.5) * (W / 2);
+      const cy = i % 2 === 0 ? -a : a;
+      const ex = -W + (i + 1) * (W / 2);
+      d += `Q ${cx} ${cy} ${ex} 0 `;
+    }
+    d += `V ${screenH + 40} L ${-W} ${screenH + 40} Z`;
+    return d;
+  })();
+
+  // Counter overlay — ticks +1 every cycle-fraction. Runs once, then stops.
+  const [counter, setCounter] = React.useState(0);
+  React.useEffect(() => {
+    let raf;
+    const start = performance.now();
+    const TICK = (now) => {
+      const elapsed = (now - start) / 6000; // 6s fill, matches CSS
+      if (elapsed >= 1) {
+        setCounter(27);
+        return;
+      }
+      const eased = elapsed < 0.78 ? Math.min(1, elapsed / 0.78) : 1;
+      setCounter(Math.round(eased * 27));
+      raf = requestAnimationFrame(TICK);
+    };
+    raf = requestAnimationFrame(TICK);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  return (
+    <div style={{
+      position: 'relative',
+      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14,
+      ...style,
+    }}>
+      <style>{`
+        @keyframes ${K('rise')} {
+          0%, 4%    { transform: translateY(${screenH}px); }
+          78%, 100% { transform: translateY(0px); }
+        }
+        @keyframes ${K('wave')} {
+          0%   { transform: translateX(0); }
+          100% { transform: translateX(${-waveLen}px); }
+        }
+        @keyframes ${K('glow')} {
+          0%, 78%  { opacity: 0; }
+          88%, 100% { opacity: 0.65; }
+        }
+      `}</style>
+
+      <svg
+        width={PW} height={PH}
+        viewBox={`0 0 ${PW} ${PH}`}
+        style={{ display: 'block', overflow: 'visible' }}
+      >
+        <defs>
+          <clipPath id={K('phone-screen')}>
+            <rect x={screenX} y={screenY} width={screenW} height={screenH} rx={14} ry={14}/>
+          </clipPath>
+          <linearGradient id={K('water-grad')} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%"  stopColor={water}     stopOpacity="1"/>
+            <stop offset="100%" stopColor={waterDeep} stopOpacity="1"/>
+          </linearGradient>
+          <radialGradient id={K('glow-grad')} cx="0.5" cy="0.5" r="0.55">
+            <stop offset="0%"   stopColor={water} stopOpacity="0.55"/>
+            <stop offset="100%" stopColor={water} stopOpacity="0"/>
+          </radialGradient>
+        </defs>
+
+        {/* Soft glow halo behind phone when full */}
+        <circle
+          cx={PW/2} cy={PH/2} r={PH * 0.6}
+          fill={`url(#${K('glow-grad')})`}
+          style={{ animation: `${K('glow')} 6s ease-in-out forwards` }}
+        />
+
+        {/* Phone body */}
+        <rect
+          x={1} y={1}
+          width={PW-2} height={PH-2}
+          rx={PR} ry={PR}
+          fill={phoneInner}
+          stroke={stroke}
+          strokeWidth={2}
+        />
+
+        {/* Screen background */}
+        <rect
+          x={screenX} y={screenY}
+          width={screenW} height={screenH}
+          rx={14} ry={14}
+          fill={screenBg}
+        />
+
+        {/* Water — clipped to screen */}
+        <g clipPath={`url(#${K('phone-screen')})`}>
+          <g
+            transform={`translate(${screenX}, ${screenY})`}
+            style={{
+              animation: `${K('rise')} 6s cubic-bezier(0.4, 0, 0.2, 1) forwards`,
+              willChange: 'transform',
+            }}
+          >
+            <g style={{
+              animation: `${K('wave')} 2.8s linear infinite`,
+              willChange: 'transform',
+            }}>
+              <path d={wavePath} fill={`url(#${K('water-grad')})`}/>
+              {/* subtle highlight band riding on the wave crest */}
+              <path
+                d={wavePath}
+                fill="none"
+                stroke="rgba(255,255,255,0.35)"
+                strokeWidth="1"
+              />
+            </g>
+          </g>
+        </g>
+
+        {/* Counter text — sits dead-center on the screen, over the water */}
+        <text
+          x={PW/2} y={PH/2 + 4}
+          textAnchor="middle"
+          fontFamily={FONTS.serif}
+          fontSize={36}
+          fontWeight={500}
+          letterSpacing="-1"
+          fill={isDark ? COLORS.cream : '#FFFFFF'}
+          style={{
+            mixBlendMode: 'normal',
+            fontFeatureSettings: '"tnum"',
+          }}
+        >
+          +{counter}
+        </text>
+        <text
+          x={PW/2} y={PH/2 + 22}
+          textAnchor="middle"
+          fontFamily={FONTS.mono}
+          fontSize={8}
+          letterSpacing="1.4"
+          fill={isDark ? COLORS.cream : '#FFFFFF'}
+          opacity={0.78}
+        >
+          MIN EARNED
+        </text>
+      </svg>
+
+      <div style={{
+        fontFamily: FONTS.mono, fontSize: 10, letterSpacing: 1.6,
+        textTransform: 'uppercase', color: mid, textAlign: 'center',
+      }}>
+        Every minute of focus &nbsp;<span style={{ color: ink, fontWeight: 600 }}>fills your candle</span>
       </div>
     </div>
   );
@@ -1237,21 +1422,13 @@ function OnboardingFlow({
   buttonStyle = 'pill',
   initialStep = 0,
 }) {
-  const TOTAL = 6;
+  const TOTAL = 5;
   const [step, setStep] = React.useState(() => Math.min(Math.max(0, initialStep), TOTAL - 1));
-  const [captionIdx, setCaptionIdx] = React.useState(0);
   const [scrollTime, setScrollTime] = React.useState(null);
   const [productiveTime, setProductiveTime] = React.useState(null);
   const [focus, setFocus] = React.useState(1);
   const [earn, setEarn] = React.useState(1);
   const [perms, setPerms] = React.useState({ usage: false, a11y: false });
-
-  // auto-cycle caption on screen 1 every 3.5s
-  React.useEffect(() => {
-    if (step !== 0) return;
-    const id = setInterval(() => setCaptionIdx((c) => (c + 1) % 2), 3800);
-    return () => clearInterval(id);
-  }, [step]);
 
   const isDark = variant === 'candlelight';
   const bg = isDark ? COLORS.night : COLORS.bgCream;
@@ -1266,8 +1443,7 @@ function OnboardingFlow({
     { primary: 'Show me how' },
     { primary: 'Continue', disabled: scrollTime === null },
     { primary: 'Continue', disabled: productiveTime === null },
-    { primary: `Lock in ${focus}:${earn}` },
-    { primary: perms.usage && perms.a11y ? 'Light my candle' : 'I\'ll do it later' },
+    { primary: 'Light my candle' },
   ];
 
   const cur = stepConfig[step];
@@ -1283,13 +1459,7 @@ function OnboardingFlow({
       <TopBar step={step} total={TOTAL} dark={isDark} onSkip={step < TOTAL - 1 ? skip : null}/>
 
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-        {step === 0 && (
-          <ScreenCandleGlow
-            variant={variant}
-            captionIndex={captionIdx}
-            onCycleCaption={() => setCaptionIdx((c) => (c + 1) % 2)}
-          />
-        )}
+        {step === 0 && <ScreenCandleGlow variant={variant}/>}
         {step === 1 && <ScreenManifesto variant={variant}/>}
         {step === 2 && (
           <ScreenTimeChoice
@@ -1315,10 +1485,6 @@ function OnboardingFlow({
           <ScreenRatio variant={variant}
             focus={focus} earn={earn}
             setFocus={setFocus} setEarn={setEarn}/>
-        )}
-        {step === 5 && (
-          <ScreenLightIt variant={variant} perms={perms}
-            togglePerm={(id) => setPerms((p) => ({ ...p, [id]: !p[id] }))}/>
         )}
       </div>
 

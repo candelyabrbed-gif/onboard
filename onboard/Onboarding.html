@@ -26,9 +26,9 @@
 <script type="text/babel" src="android-frame.jsx?v=11"></script>
 <script type="text/babel" src="design-canvas.jsx?v=11"></script>
 <script type="text/babel" src="tweaks-panel.jsx?v=11"></script>
-<script type="text/babel" src="candle.jsx?v=11"></script>
-<script type="text/babel" src="onboarding-flow.jsx?v=11"></script>
-<script type="text/babel" src="paywall-flow.jsx?v=11"></script>
+<script type="text/babel" src="candle.jsx?v=13"></script>
+<script type="text/babel" src="onboarding-flow.jsx?v=13"></script>
+<script type="text/babel" src="paywall-flow.jsx?v=12"></script>
 <script type="text/babel" src="screen3-variants.jsx?v=11"></script>
 
 <script type="text/babel">
@@ -100,7 +100,7 @@ function App() {
           title="All 6 screens · iOS Editorial"
           subtitle="Storyboard view — same flow, every step laid out at once"
         >
-          {[0,1,2,3,4,5].map((i) => (
+          {[0,1,2,3,4].map((i) => (
             <DCArtboard key={i} id={`screen-${i}`}
               label={[
                 '01 · Every minute is burning',
@@ -108,7 +108,6 @@ function App() {
                 '03 · How much you scroll',
                 '04 · How much you want back',
                 '05 · Set your ratio',
-                '06 · Light it (permissions)',
               ][i]}
               width={420} height={870}
             >
@@ -252,7 +251,6 @@ function App() {
             options={[
               { value: '3', label: '04' },
               { value: '4', label: '05' },
-              { value: '5', label: '06' },
             ]}
           />
         </TweakSection>

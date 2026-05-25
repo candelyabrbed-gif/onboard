@@ -200,6 +200,24 @@ function StreakDots({ filled, total, accent, variant, gap = 4, size = 8 }) {
 // Section components
 // ─────────────────────────────────────────────────────────────────────
 
+// ─────────────────────────────────────────────────────────────────────
+// PROJECTION DATA NOTE
+// ─────────────────────────────────────────────────────────────────────
+// The 3-week projection here uses static mock copy in `MOCK.projection`,
+// but in production these numbers are DERIVED FROM REAL USER DATA:
+//
+//   • Past scroll/day  ← screentime API, weekly average pre-Ratio
+//   • Productive/day   ← screentime in earner apps, weekly average
+//   • Scroll delta     ← (currentWeek vs preRatioBaseline) extrapolated
+//                         linearly over 3 weeks toward target ratio
+//   • Bullets          ← per-app rate × 3 weeks (e.g. Kindle pages/min,
+//                         Anki cards/day, Duolingo words learned)
+//
+// When real data is wired up, replace `MOCK.projection` with a
+// `useProjection()` hook that pulls from the user's screentime/store.
+// The infographic component itself stays the same.
+// ─────────────────────────────────────────────────────────────────────
+
 function ProjectionInfographic({ variant }) {
   const isDark = variant === 'candlelight';
   const ink = isDark ? COLORS.cream : COLORS.ink;
@@ -216,10 +234,11 @@ function ProjectionInfographic({ variant }) {
       border: `1px solid ${line}`,
       background: card,
       borderRadius: 18,
-      padding: '18px 18px 20px',
+      padding: '22px 22px 24px',
       position: 'relative',
       overflow: 'hidden',
-      display: 'flex', flexDirection: 'column', gap: 16,
+      flexShrink: 0,
+      display: 'flex', flexDirection: 'column', gap: 22,
     }}>
       <div style={{
         position: 'absolute', inset: 0,
@@ -229,7 +248,7 @@ function ProjectionInfographic({ variant }) {
       <div style={{ position: 'relative' }}>
         <MetaLabel color={accent}>3-WEEK PROJECTION</MetaLabel>
         <div style={{
-          marginTop: 8,
+          marginTop: 10,
           fontFamily: TYPE.face, fontSize: TYPE.sub, lineHeight: 1.2,
           letterSpacing: TYPE.trSub, color: ink, fontWeight: 500,
         }}>
@@ -237,7 +256,7 @@ function ProjectionInfographic({ variant }) {
         </div>
       </div>
 
-      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 18 }}>
         <StatBigRow
           variant={variant}
           kicker="PRODUCTIVE / DAY"
@@ -253,7 +272,7 @@ function ProjectionInfographic({ variant }) {
         />
         <div>
           <MetaLabel color={mid}>{MOCK.projection.streak}-DAY STREAK</MetaLabel>
-          <div style={{ marginTop: 6 }}>
+          <div style={{ marginTop: 10 }}>
             <StreakDots
               filled={MOCK.projection.streak}
               total={MOCK.projection.streak}
@@ -262,25 +281,6 @@ function ProjectionInfographic({ variant }) {
               size={8} gap={4}
             />
           </div>
-        </div>
-
-        <div style={{
-          marginTop: 2,
-          paddingTop: 12,
-          borderTop: `1px solid ${line}`,
-          display: 'flex', flexDirection: 'column', gap: 6,
-        }}>
-          <MetaLabel color={mid}>WHAT YOU'LL HAVE DONE</MetaLabel>
-          {MOCK.projection.bullets.map((b, i) => (
-            <div key={i} style={{
-              fontFamily: TYPE.face, fontSize: TYPE.body, color: ink,
-              fontWeight: 500, lineHeight: 1.4, letterSpacing: TYPE.trBody,
-              display: 'flex', alignItems: 'baseline', gap: 8,
-            }}>
-              <span style={{ color: accent, fontFamily: TYPE.mono, fontSize: 11 }}>+</span>
-              {b}
-            </div>
-          ))}
         </div>
       </div>
     </div>
@@ -301,6 +301,7 @@ function RegressionInfographic({ variant }) {
       background: card,
       borderRadius: 18,
       padding: '18px 18px 20px',
+      flexShrink: 0,
       display: 'flex', flexDirection: 'column', gap: 16,
     }}>
       <div>
@@ -586,16 +587,13 @@ function ScreenIntro({ variant }) {
         flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
         position: 'relative',
       }}>
-        <img
-          src="assets/ratiologocandle_animated_full.svg"
-          alt=""
-          style={{
-            width: 525, height: 525, objectFit: 'contain', pointerEvents: 'none',
-            opacity: candleIn ? 1 : 0,
-            transform: candleIn ? 'scale(1)' : 'scale(0.96)',
-            transition: 'opacity 1.0s ease, transform 1.0s ease',
-          }}
-        />
+        <div style={{
+          opacity: candleIn ? 1 : 0,
+          transform: candleIn ? 'scale(1)' : 'scale(0.96)',
+          transition: 'opacity 1.0s ease, transform 1.0s ease',
+        }}>
+          <Candle size={525} lit glow sway/>
+        </div>
       </div>
     </div>
   );
@@ -644,11 +642,14 @@ function PixelGrid({ variant, step, frame, totals }) {
   const SURV = totals.freeHours;      // 34
 
   const CELL = 16;
-  const GAP = 4;
-  const fullW = COLS * CELL + (COLS - 1) * GAP;     // 236
-  const fullH = ROWS * CELL + (ROWS - 1) * GAP;     // 276
-  const survRows = Math.ceil(SURV / COLS);          // 3
-  const survH = survRows * CELL + (survRows - 1) * GAP; // 56
+  const GAP = 7;
+  const fullW = COLS * CELL + (COLS - 1) * GAP;
+  const fullH = ROWS * CELL + (ROWS - 1) * GAP;
+  const survRows = Math.ceil(SURV / COLS);
+  const survH = survRows * CELL + (survRows - 1) * GAP;
+
+  // How many cells the "wave" overlaps mid-paint — higher = more watery.
+  const FEATHER = 2.6;
 
   // Cell counts honour the half-pixel: a value of e.g. 8.4 paints 9 cells
   // (8 full + 1 half), 7.0 paints 7 cells (all full), 7.9 paints 8 cells
@@ -675,7 +676,9 @@ function PixelGrid({ variant, step, frame, totals }) {
   const lastNewRedIdx  = productiveCount + newRedCount - 1;
 
   // Determine the visual state of cell `i` for the current step + frame.
-  // Returns { kind: 'hidden'|'neutral'|'red'|'green', half?: true }.
+  // For paint/clear steps, `amount` (0..target) replaces the boolean half
+  // flag — the leading edge fades in/out continuously across FEATHER cells
+  // so the wave feels connected, like water filling the row.
   const cellState = (i) => {
     const isSurvivor = i < SURV;
 
@@ -694,98 +697,146 @@ function PixelGrid({ variant, step, frame, totals }) {
     const inGreenZone  = i < productiveCount;
     const inNewRedZone = i >= productiveCount && i < productiveCount + newRedCount;
 
+    // target paint amount for a fully-painted cell within its zone.
+    // The trailing half-cell tops out at 0.5; everything else at 1.
+    const targetIn = (idxInRun, isLast, isHalf) => isLast && isHalf ? 0.5 : 1;
+
     if (step === 'paintRed') {
-      if (!inRedZone || i >= frame) return { kind: 'neutral' };
-      return { kind: 'red', half: i === lastPastRedIdx && halfRedPast };
+      if (!inRedZone) return { kind: 'neutral' };
+      const isLast = i === lastPastRedIdx;
+      const target = targetIn(i, isLast, halfRedPast);
+      const amount = Math.max(0, Math.min(target, (frame - i) / FEATHER));
+      if (amount <= 0) return { kind: 'neutral' };
+      return { kind: 'red', amount, half: isLast && halfRedPast };
     }
     if (step === 'clearRed') {
-      if (!inRedZone || i < frame) return { kind: 'neutral' };
-      return { kind: 'red', half: i === lastPastRedIdx && halfRedPast };
+      if (!inRedZone) return { kind: 'neutral' };
+      const isLast = i === lastPastRedIdx;
+      const target = targetIn(i, isLast, halfRedPast);
+      // drain RIGHT-TO-LEFT — the last (rightmost) cell loses its paint first.
+      const drainFrom = lastPastRedIdx - i;
+      const amount = Math.max(0, Math.min(target, target - (frame - drainFrom) / FEATHER));
+      if (amount <= 0) return { kind: 'neutral' };
+      return { kind: 'red', amount, half: isLast && halfRedPast };
     }
     if (step === 'paintGreen') {
-      return inGreenZone && i < frame ? { kind: 'green' } : { kind: 'neutral' };
+      if (!inGreenZone) return { kind: 'neutral' };
+      const amount = Math.max(0, Math.min(1, (frame - i) / FEATHER));
+      if (amount <= 0) return { kind: 'neutral' };
+      return { kind: 'green', amount };
     }
     if (step === 'paintNewRed') {
-      if (inGreenZone) return { kind: 'green' };
-      if (inNewRedZone && i < productiveCount + frame) {
-        return { kind: 'red', half: i === lastNewRedIdx && halfRedThis };
-      }
-      return { kind: 'neutral' };
+      if (inGreenZone) return { kind: 'green', amount: 1 };
+      if (!inNewRedZone) return { kind: 'neutral' };
+      const idxInRun = i - productiveCount;
+      const isLast = i === lastNewRedIdx;
+      const target = targetIn(idxInRun, isLast, halfRedThis);
+      const amount = Math.max(0, Math.min(target, (frame - idxInRun) / FEATHER));
+      if (amount <= 0) return { kind: 'neutral' };
+      return { kind: 'red', amount, half: isLast && halfRedThis };
     }
     if (step === 'done') {
-      if (inGreenZone) return { kind: 'green' };
-      if (inNewRedZone) return { kind: 'red', half: i === lastNewRedIdx && halfRedThis };
+      if (inGreenZone) return { kind: 'green', amount: 1 };
+      if (inNewRedZone) {
+        const isLast = i === lastNewRedIdx;
+        const target = targetIn(0, isLast, halfRedThis);
+        return { kind: 'red', amount: target, half: isLast && halfRedThis };
+      }
       return { kind: 'neutral' };
     }
     return { kind: 'neutral' };
   };
 
-  // Zoom kicks in as soon as the shrink animation finishes — *before* the
-  // user presses Continue — so the camera move feels like a direct
-  // consequence of the deletion. Then paintRed starts on a stable zoom.
+  // Zoom is driven by CSS transform on a wrapper, NOT by changing viewBox
+  // (viewBox is an attribute and doesn't transition smoothly). The SVG
+  // dimensions stay constant; only the inner <g> scales. The outer
+  // container's height transitions to match the post-zoom display area.
   const isPostShrink =
     (step === 'shrink' && frame >= TOTAL - SURV) ||
     ['paintRed','clearRed','paintGreen','paintNewRed','done'].includes(step);
 
-  const ZOOM = 1.8;
-  const displayW = isPostShrink ? Math.round(fullW * ZOOM) : fullW;
+  const ZOOM = 1.3;
+  // Post-zoom display height: survivor rows scaled. Pre-zoom: full grid.
   const displayH = isPostShrink ? Math.round(survH * ZOOM) : fullH;
-  const viewBoxH = isPostShrink ? survH : fullH;
 
   return (
     <div style={{
       width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center',
+      overflow: 'visible',
     }}>
-      <svg
-        width={displayW}
-        height={displayH}
-        viewBox={`0 0 ${fullW} ${viewBoxH}`}
-        style={{
-          display: 'block',
-          transition: 'width 1.0s cubic-bezier(.2,.7,.2,1), height 1.0s cubic-bezier(.2,.7,.2,1)',
-        }}
-      >
-        {Array.from({ length: TOTAL }, (_, i) => {
-          const r = Math.floor(i / COLS);
-          const c = i % COLS;
-          const x = c * (CELL + GAP);
-          const y = r * (CELL + GAP);
-          const s = cellState(i);
-          if (s.kind === 'hidden') return null;
+      <div style={{
+        width: fullW,
+        height: displayH,
+        overflow: 'visible',
+        position: 'relative',
+        transition: 'height 1.6s cubic-bezier(0.32, 0.72, 0, 1)',
+      }}>
+        <svg
+          width={fullW}
+          height={fullH}
+          viewBox={`-1 -1 ${fullW + 2} ${fullH + 2}`}
+          overflow="visible"
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            display: 'block',
+            overflow: 'visible',
+            transformOrigin: 'top center',
+            transform: isPostShrink ? `scale(${ZOOM})` : 'scale(1)',
+            transition: 'transform 1.6s cubic-bezier(0.32, 0.72, 0, 1)',
+          }}
+        >
+          {Array.from({ length: TOTAL }, (_, i) => {
+            const r = Math.floor(i / COLS);
+            const c = i % COLS;
+            const x = c * (CELL + GAP);
+            const y = r * (CELL + GAP);
+            const s = cellState(i);
+            if (s.kind === 'hidden') return null;
 
-          const paintColor =
-            s.kind === 'red'   ? red   :
-            s.kind === 'green' ? green : null;
-          const paintW = s.half ? CELL * 0.5 : CELL;
+            const paintColor =
+              s.kind === 'red'   ? red   :
+              s.kind === 'green' ? green : null;
+            const amount = paintColor ? (s.amount != null ? s.amount : (s.half ? 0.5 : 1)) : 0;
+            const paintW = CELL * amount;
+            const isHalf = !!s.half;
+            const strokeW = isPostShrink ? 0.75 : 1;
 
-          return (
-            <g key={i}>
-              {/* Neutral background — always present once a cell appears.
-                  Stroke is the only ink line on a cell; no stroke when
-                  painted to avoid the dropshadow / dark-edge artefact. */}
-              <rect
-                x={x} y={y}
-                width={CELL} height={CELL}
-                rx={2} ry={2}
-                fill={cellNeutralFill}
-                stroke={cellNeutralStroke}
-                strokeWidth={1}
-              />
-              {/* Painted overlay — no stroke, no shadow. */}
-              {paintColor && (
+            return (
+              <g key={i}>
+                {/* Neutral background fill */}
                 <rect
                   x={x} y={y}
-                  width={paintW} height={CELL}
+                  width={CELL} height={CELL}
                   rx={2} ry={2}
-                  fill={paintColor}
-                  shapeRendering="crispEdges"
-                  style={{ transition: 'fill 0.25s ease, width 0.25s ease' }}
+                  fill={cellNeutralFill}
                 />
-              )}
-            </g>
-          );
-        })}
-      </svg>
+                {/* Painted overlay — under the stroke so the outline stays visible */}
+                {paintColor && paintW > 0.1 && (
+                  <rect
+                    x={x} y={y}
+                    width={paintW} height={CELL}
+                    rx={isHalf ? 0 : 2} ry={isHalf ? 0 : 2}
+                    fill={paintColor}
+                    shapeRendering="crispEdges"
+                  />
+                )}
+                {/* Outline ALWAYS on top — survives paint */}
+                <rect
+                  x={x} y={y}
+                  width={CELL} height={CELL}
+                  rx={2} ry={2}
+                  fill="none"
+                  stroke={cellNeutralStroke}
+                  strokeWidth={strokeW}
+                  vectorEffect="non-scaling-stroke"
+                />
+              </g>
+            );
+          })}
+        </svg>
+      </div>
     </div>
   );
 }
@@ -822,12 +873,12 @@ function WeekInPixels({ variant, onAdvance }) {
   const step = PIXEL_STEPS[stepIdx];
 
   const stepDuration = {
-    appear:      1400,
-    shrink:      1200,
-    paintRed:    1100,
-    clearRed:    1000,
-    paintGreen:  1000,
-    paintNewRed: 900,
+    appear:      1700,
+    shrink:      1450,
+    paintRed:    1400,
+    clearRed:    1250,
+    paintGreen:  1250,
+    paintNewRed: 1150,
     done:        0,
   };
 
@@ -850,16 +901,24 @@ function WeekInPixels({ variant, onAdvance }) {
   };
 
   // Drive frame forward; stop at total. Do NOT auto-advance step.
+  // For paint/clear steps the frame is fractional so the per-cell
+  // wave feels continuous; for appear/shrink it stays integer-ish.
   React.useEffect(() => {
     if (step === 'done') return;
     const total = stepCounts[step] || 0;
     if (total === 0) return;
     const dur = stepDuration[step];
+    const FEATHER = 2.6; // must match PixelGrid.FEATHER
+    const isPaint = step === 'paintRed' || step === 'clearRed'
+                 || step === 'paintGreen' || step === 'paintNewRed';
+    // Paint steps extend past `total` by FEATHER so the trailing edge of
+    // the wave still finishes filling/draining by the time we hit 1.
+    const maxFrame = isPaint ? total + FEATHER : total;
     const start = performance.now();
     let raf;
     const tick = (now) => {
       const t = Math.min(1, (now - start) / dur);
-      setFrame(Math.round(t * total));
+      setFrame(isPaint ? t * maxFrame : Math.round(t * maxFrame));
       if (t < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -880,8 +939,11 @@ function WeekInPixels({ variant, onAdvance }) {
       const total = stepCounts[s] || 0;
       if (s === 'done') return false; // bubble up — parent advances screen
       if (frameRef.current < total) {
-        // Mid-animation: snap to end of this step.
-        setFrame(total);
+        // Mid-animation: snap to end of this step (paint steps need the
+        // FEATHER overshoot so the trailing wave fully resolves).
+        const isPaint = s === 'paintRed' || s === 'clearRed'
+                     || s === 'paintGreen' || s === 'paintNewRed';
+        setFrame(isPaint ? total + 2.6 : total);
         return true;
       }
       // Animation finished: move to next step.
@@ -1143,15 +1205,15 @@ function ScreenProjection({ variant, pricing, setPricing, claimed, setClaimed, o
     <div style={{ flex: 1, background: bg, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <div style={{
         flex: 1, overflowY: 'auto',
-        padding: '88px 24px 24px',
-        display: 'flex', flexDirection: 'column', gap: 22,
+        padding: '88px 28px 24px',
+        display: 'flex', flexDirection: 'column', gap: 30,
         WebkitOverflowScrolling: 'touch',
       }}>
-        {/* 1 — Projection (was screen 03) */}
+        {/* 1 — Projection */}
         <div>
           <MetaLabel color={mid}>3 WEEKS FROM NOW</MetaLabel>
           <div style={{
-            marginTop: 10,
+            marginTop: 12,
             fontFamily: TYPE.face, fontSize: TYPE.heading, lineHeight: 1.05,
             letterSpacing: TYPE.trHeading, color: ink, fontWeight: 600,
             fontFeatureSettings: TYPE.features,
@@ -1162,24 +1224,16 @@ function ScreenProjection({ variant, pricing, setPricing, claimed, setClaimed, o
 
         <ProjectionInfographic variant={variant}/>
 
-        {/* 2 — Standard paywall (NEW middle section, regular pricing only) */}
-        <div style={{ height: 1, background: line, marginTop: 4 }}/>
+        {/* 2 — Standard paywall */}
         <div>
           <MetaLabel color={mid}>KEEP YOUR RATIO</MetaLabel>
           <div style={{
-            marginTop: 8,
+            marginTop: 10,
             fontFamily: TYPE.face, fontSize: TYPE.sub, lineHeight: 1.15,
             letterSpacing: TYPE.trSub, color: ink, fontWeight: 600,
             fontFeatureSettings: TYPE.features,
           }}>
             Standard pricing.
-          </div>
-          <div style={{
-            marginTop: 4,
-            fontFamily: TYPE.face, fontSize: TYPE.body - 2, color: mid,
-            letterSpacing: TYPE.trBody, lineHeight: 1.4, fontWeight: 400,
-          }}>
-            The candle stays lit while your subscription is active.
           </div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -1199,7 +1253,7 @@ function ScreenProjection({ variant, pricing, setPricing, claimed, setClaimed, o
           />
         </div>
 
-        {/* 3 — Discount offer (was screen 04 contents) */}
+        {/* 3 — Discount offer */}
         <OfferCard
           claimed={claimed} setClaimed={setClaimed}
           pricing={pricing} setPricing={setPricing}
@@ -1297,31 +1351,24 @@ function ScreenCelebrate({ variant, pricing, setPricing }) {
     <div style={{ flex: 1, background: bg, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <div style={{
         flex: 1, overflowY: 'auto',
-        padding: '64px 24px 16px',
-        display: 'flex', flexDirection: 'column', gap: 16,
+        padding: '72px 28px 20px',
+        display: 'flex', flexDirection: 'column', gap: 24,
         WebkitOverflowScrolling: 'touch',
       }}>
         <div style={{ textAlign: 'center' }}>
           <MetaLabel color={accent}>DISCOUNT LOCKED IN · {PRICING.discount}</MetaLabel>
           <div style={{
-            marginTop: 10,
+            marginTop: 14,
             fontFamily: TYPE.face, fontSize: TYPE.heading, lineHeight: 1.0,
             letterSpacing: TYPE.trHeading, color: ink, fontWeight: 600,
             fontFeatureSettings: TYPE.features,
           }}>
             Your candle's lit.
           </div>
-          <div style={{
-            marginTop: 8,
-            fontFamily: TYPE.face, fontSize: TYPE.body, color: mid,
-            letterSpacing: TYPE.trBody, lineHeight: 1.4, fontWeight: 400,
-          }}>
-            All that's left is to keep it burning.
-          </div>
         </div>
 
         <div style={{
-          position: 'relative', height: 220,
+          position: 'relative', height: 240,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
           {/* glow halo */}
@@ -1332,17 +1379,13 @@ function ScreenCelebrate({ variant, pricing, setPricing }) {
             transition: 'opacity 1.2s ease',
             pointerEvents: 'none',
           }}/>
-          <img
-            src="assets/ratiologocandle_animated_full.svg"
-            alt=""
-            style={{
-              width: 300, height: 300, objectFit: 'contain',
-              pointerEvents: 'none',
-              opacity: lit ? 1 : 0,
-              transform: lit ? 'scale(1)' : 'scale(0.94)',
-              transition: 'opacity 1.0s ease, transform 1.0s ease',
-            }}
-          />
+          <div style={{
+            opacity: lit ? 1 : 0,
+            transform: lit ? 'scale(1)' : 'scale(0.94)',
+            transition: 'opacity 1.0s ease, transform 1.0s ease',
+          }}>
+            <Candle size={320} lit={lit} glow={lit} sway={lit}/>
+          </div>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -1372,37 +1415,33 @@ function ScreenCelebrate({ variant, pricing, setPricing }) {
           />
         </div>
 
-        {/* Why · value props anchored against the user's own data */}
+        {/* What you get · trimmed to the 4 strongest bullets */}
         <div style={{
-          border: `1px solid ${line}`,
-          borderRadius: 14,
-          padding: '14px 16px',
-          background: isDark ? 'rgba(242,235,217,0.03)' : COLORS.bgCard,
-          display: 'flex', flexDirection: 'column', gap: 10,
+          paddingTop: 18,
+          borderTop: `1px solid ${line}`,
+          display: 'flex', flexDirection: 'column', gap: 14,
         }}>
-          <MetaLabel color={accent}>WHAT YOU GET · BY JUNE 1</MetaLabel>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <MetaLabel color={accent}>BY {MOCK.projection.date.toUpperCase()}</MetaLabel>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {[
-              { sign: '+', label: '1 book finished',          accentColor: accent },
-              { sign: '+', label: '600 spanish words',        accentColor: accent },
-              { sign: '+', label: '5,000 journal words',      accentColor: accent },
-              { sign: '+', label: '21-day streak (lit)',      accentColor: accent },
-              { sign: '+', label: '21 hrs/week reclaimed',    accentColor: accent },
-              { sign: '−', label: `scroll down ${MOCK.projection.scrollDelta}`, accentColor: mid },
-            ].map((b, i) => (
+              '1 book finished',
+              '600 Spanish words',
+              '21 hrs/week reclaimed',
+              `${MOCK.projection.streak}-day streak`,
+            ].map((label, i) => (
               <div key={i} style={{
-                display: 'flex', alignItems: 'baseline', gap: 10,
+                display: 'flex', alignItems: 'baseline', gap: 12,
                 fontFamily: TYPE.face, fontSize: TYPE.body, color: ink,
                 letterSpacing: TYPE.trBody, lineHeight: 1.35, fontWeight: 500,
               }}>
                 <span style={{
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                  width: 18, height: 18, borderRadius: 999,
-                  background: b.accentColor, color: cream,
-                  fontFamily: TYPE.face, fontSize: 12, fontWeight: 700,
+                  width: 20, height: 20, borderRadius: 999,
+                  background: accent, color: cream,
+                  fontFamily: TYPE.face, fontSize: 13, fontWeight: 700,
                   flexShrink: 0, transform: 'translateY(2px)',
-                }}>{b.sign}</span>
-                <span>{b.label}</span>
+                }}>+</span>
+                <span>{label}</span>
               </div>
             ))}
           </div>
